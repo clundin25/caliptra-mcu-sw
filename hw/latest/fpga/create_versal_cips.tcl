@@ -33,12 +33,15 @@ set_property -dict [list \
   CONFIG.DESIGN_MODE {1} \
   CONFIG.PS_PL_CONNECTIVITY_MODE {Custom} \
 ] [get_bd_cells ps_0]
+if {![info exists PS_PL0_CLK_MHZ]} {
+  set PS_PL0_CLK_MHZ $CORE_CLK_MHZ
+}
 set_property CONFIG.PS_PMC_CONFIG [list \
     CLOCK_MODE {Custom} \
     DDR_MEMORY_MODE {Connectivity to DDR via NOC} \
     DEBUG_MODE {JTAG} \
     DESIGN_MODE {1} \
-    PMC_CRP_PL0_REF_CTRL_FREQMHZ "$CORE_CLK_MHZ" \
+    PMC_CRP_PL0_REF_CTRL_FREQMHZ "$PS_PL0_CLK_MHZ" \
     PMC_CRP_PL1_REF_CTRL_FREQMHZ "$I3C_CLK_MHZ" \
     PMC_GPIO0_MIO_PERIPHERAL {{ENABLE 1} {IO {PMC_MIO 0 .. 25}}} \
     PMC_GPIO1_MIO_PERIPHERAL {{ENABLE 1} {IO {PMC_MIO 26 .. 51}}} \

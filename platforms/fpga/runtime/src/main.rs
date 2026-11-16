@@ -35,10 +35,10 @@ pub static MCU_MEMORY_MAP: McuMemoryMap = caliptra_mcu_config_fpga::FPGA_MEMORY_
 #[used]
 pub static MCU_STRAPS: McuStraps = caliptra_mcu_config_fpga::FPGA_MCU_STRAPS;
 
-// Define the timer frequency for the FPGA.
+// Define the timer frequency for the FPGA (matches 40 MHz core_clk).
 #[no_mangle]
 #[used]
-pub static TIMER_FREQUENCY_HZ: u32 = 20_000_000;
+pub static TIMER_FREQUENCY_HZ: u32 = 40_000_000;
 
 #[cfg(target_arch = "riscv32")]
 #[no_mangle]

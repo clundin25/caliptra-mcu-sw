@@ -74,16 +74,21 @@ module caliptra_fpga_ulpi_host #(
     localparam int unsigned RST_CHIRP_WAIT_CYC = CLK_HZ / 50;
 
     // When the ULPI PHY clock runs faster than the subsystem AHB/DMA clock
-    // (`hclk` = CORE_CLK_HZ = 18 MHz on VCK-190), `usb_pie` exchanges 64-bit
-    // (8-byte) words with `usb_dma` across `usb_synchronizer` (~4.5 hclk
-    // cycles per 8-byte word). Standard ULPI 1.1 `NXT` flow control paces
-    // multi-byte DATA packets at 1 byte per 4 ULPI clocks (32 ulpi_clk cycles
-    // = 9.6 hclk cycles per 8 bytes at 60/18 MHz) and allows 16 ULPI clocks
-    // before consuming the first DATAx PID byte so `epinfo_txdata_valid` is
-    // always ready without DMA underrun/overrun.
-    localparam int unsigned RX_PID_STARTUP_CYC       = (CLK_HZ > CORE_CLK_HZ) ? 16 : 0;
-    localparam int unsigned BYTE_PACE_WAIT_CYC       = (CLK_HZ > CORE_CLK_HZ) ? 3  : 0;
-    localparam int unsigned TOK_TO_DATA_GAP_CYC      = (CLK_HZ > CORE_CLK_HZ) ? 40 : 24;
+    // (`hclk` = CORE_CLK_HZ), `usb_pie` exchanges 64-bit (8-byte) words with
+    // `usb_dma` across `usb_synchronizer` (~4.5 hclk cycles per 8-byte word).
+    // Scale ULPI 1.1 `NXT` flow-control pacing with CLK_HZ / CORE_CLK_HZ so an
+    // 8-byte word spans >= 9 hclk cycles at any core_clk frequency:
+    //   - 60 MHz / 40 MHz: wait=1 (2 ULPI clks/byte = 30 MB/s, 10.7 hclk/8B)
+    //   - 60 MHz / 30 MHz: wait=2 (3 ULPI clks/byte = 20 MB/s, 12.0 hclk/8B)
+    //   - 60 MHz / 18 MHz: wait=3 (4 ULPI clks/byte = 15 MB/s,  9.6 hclk/8B)
+    localparam int unsigned RX_PID_STARTUP_CYC =
+        (CLK_HZ <= CORE_CLK_HZ) ? 0 : ((2 * CORE_CLK_HZ >= CLK_HZ) ? 8 : 16);
+    localparam int unsigned BYTE_PACE_WAIT_CYC =
+        (CLK_HZ <= CORE_CLK_HZ) ? 0 :
+        ((16 * (CORE_CLK_HZ / 1_000) >= 9 * (CLK_HZ / 1_000)) ? 1 :
+        ((24 * (CORE_CLK_HZ / 1_000) >= 9 * (CLK_HZ / 1_000)) ? 2 : 3));
+    localparam int unsigned TOK_TO_DATA_GAP_CYC =
+        (2 * CORE_CLK_HZ >= CLK_HZ) ? 24 : 40;
     localparam int unsigned DEFAULT_RESP_TIMEOUT_CYC = (CLK_HZ > CORE_CLK_HZ) ? 600_000 : 200_000;
     localparam logic [15:0] CRC16_RESIDUAL_OK        = 16'h800D;
 
