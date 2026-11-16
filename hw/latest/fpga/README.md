@@ -220,6 +220,7 @@ The VCK-190 board does not populate a physical ULPI USB transceiver on its FMC/P
 3. **Linux Kernel `usbcore` Host Stack & `ModelFpgaRealtime` Integration**
    - **`caliptra_fpga_hcd.ko` (`caliptra-sw/hw/fpga/caliptra_fpga_hcd`):** Standard Linux `struct hc_driver` built and packaged into `/home/runner/caliptra_fpga_hcd.ko` by the `caliptra-sw` FPGA SD-image pipeline. Registers `caliptra_fpga_ulpi_host` (`0xA401_4000`) as a single-port USB 2.0 High-Speed root hub under Linux `usbcore`, so unmodified OS tools (`lsusb`, `libusb`, `usbmon`) and `caliptra-mcu-usb-recovery` enumerate and stream firmware over USB identically to physical silicon.
    - **`ModelFpgaRealtime` (`hw/model/src/fpga_usb.rs`):** Manages `caliptra_fpga_hcd.ko` safely around `Control::AxiReset`, `warm_reset`, and `Drop` (preventing background root-hub MMIO polling from colliding with hardware AXI resets), polls `/sys/bus/usb/devices` until Linux `usbcore` configures the device (`wait_for_usb_enumeration`), and drives end-to-end OCP USB Recovery v1.1 via `caliptra-mcu-usb-recovery`'s `LibusbTransport` (`open_usb_recovery_transport` / `boot_usb_recovery`).
+   - **FPGA MCU ROM (`platforms/fpga/rom/src/usb.rs`, `rom/src/recovery/usb.rs`):** Configures `UsbParams` (`0xA420_0000` / `0xA430_0000`), initializes the emulated USB3320 PHY over ULPI, serves EP0 descriptors (Device, Configuration, and OCP Recovery functional descriptors), and enables hardware OCP Recovery on Device 0 when USB recovery is selected.
 
 #### `caliptra_fpga_ulpi_host` Register Map (`0xA401_4000`) ####
 
@@ -233,6 +234,23 @@ The VCK-190 board does not populate a physical ULPI USB transceiver on its FMC/P
 | `0x14` | `DIAG` | RO | `[15:0]` `sof_count`, `[23:16]` `ulpi_reg_op_count`, `[31:24]` `last_ulpi_cmd` |
 | `0x40..0x7F` | `TX_BUF` | RW | 64-byte (`16 x u32`) host-to-device packet payload buffer |
 | `0x80..0xBF` | `RX_BUF` | RO | 64-byte (`16 x u32`) device-to-host packet payload buffer |
+
+#### Running Architecture B on VCK-190 (`caliptra-fpga`) ####
+
+```shell
+# 1. Program the Architecture B segmented PDI onto the VCK-190
+CALIPTRA_HW_REV=latest cargo xtask-fpga fpga bootstrap --target-host caliptra-fpga
+
+# 2. Build & sync FPGA firmware bundle and integration test archive
+CALIPTRA_HW_REV=latest cargo run --package caliptra-mcu-xtask \
+  --features=fpga_realtime,parallel-build -- fpga build --target-host caliptra-fpga
+CALIPTRA_HW_REV=latest cargo xtask-fpga fpga build-test --target-host caliptra-fpga \
+  --package-filter "package(caliptra-mcu-tests-integration)"
+
+# 3. Run High-Speed USB 2.0 enumeration and 3-stage OCP Recovery boot via Linux usbcore + libusb
+CALIPTRA_HW_REV=latest cargo xtask-fpga fpga test --target-host caliptra-fpga --test-output \
+  --test-filter "package(caliptra-mcu-tests-integration) & test(test_fpga_usb_arch_b)"
+```
 
 #### Building the 60 MHz Architecture B Bitstream ####
 

@@ -2250,6 +2250,7 @@ dependencies = [
  "caliptra-mcu-otp-lifecycle",
  "caliptra-mcu-registers-generated",
  "caliptra-mcu-romtime",
+ "caliptra-mcu-usb-common",
  "constant_time_eq 0.4.2",
  "riscv-csr",
  "rv32i",
@@ -2291,9 +2292,11 @@ dependencies = [
  "caliptra-mcu-builder",
  "caliptra-mcu-config",
  "caliptra-mcu-config-fpga",
+ "caliptra-mcu-hw-revision",
  "caliptra-mcu-registers-generated",
  "caliptra-mcu-rom-common",
  "caliptra-mcu-romtime",
+ "caliptra-mcu-usb-common",
  "riscv-csr",
  "rv32i",
  "tock-registers",
@@ -2696,6 +2699,7 @@ dependencies = [
  "caliptra-mcu-rom-common",
  "caliptra-mcu-romtime",
  "caliptra-mcu-testing-common",
+ "caliptra-mcu-usb-recovery",
  "caliptra-mcu-xtask",
  "caliptra-registers",
  "caliptra-util-host-mctp-vdm-test-config",
@@ -2716,6 +2720,7 @@ dependencies = [
  "p384",
  "rand 0.8.5",
  "random-port",
+ "rusb",
  "sha2",
  "simple_logger",
  "tempfile",
@@ -2746,6 +2751,18 @@ dependencies = [
  "riscv-csr",
  "rv32i",
  "tock-registers",
+]
+
+[[package]]
+name = "caliptra-mcu-usb-common"
+version = "0.1.0"
+dependencies = [
+ "caliptra-mcu-hw-revision",
+ "caliptra-mcu-ocp",
+ "caliptra-mcu-registers-generated",
+ "caliptra-mcu-romtime",
+ "tock-registers",
+ "zerocopy",
 ]
 
 [[package]]
