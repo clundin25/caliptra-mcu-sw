@@ -310,12 +310,16 @@ impl Container {
         let revision =
             caliptra_mcu_hw_revision::HardwareRevision::from_env().map_err(anyhow::Error::msg)?;
         let fuses = revision.fuses_hjson(Path::new("/work-dir"));
+        let otp_mmap = revision.otp_mmap(Path::new("/work-dir"));
+        let caliptra_sw_rev = caliptra_mcu_builder::caliptra_source_revision()?;
 
         self.run()
             .rm()
             .env("TERM", "xterm-256color")
             .env("CALIPTRA_HW_REV", revision.as_str())
+            .env("CALIPTRA_SW_REVISION", &caliptra_sw_rev)
             .env("CALIPTRA_MCU_FUSES_HJSON", &fuses.to_string_lossy())
+            .env("CALIPTRA_MCU_OTP_MMAP_HJSON", &otp_mmap.to_string_lossy())
             .volume(&project_root.to_string(), "/work-dir")
             .workdir("/work-dir")
             .volume(&format!("{home}/.cargo/registry"), "/root/.cargo/registry")
@@ -432,6 +436,13 @@ pub fn download_bitstream<P: AsRef<Path>>(target_host: Option<&str>, manifest: P
 
 /// Load a bitstream into the FPGA hardware.
 pub fn load_bitstream(target_host: Option<&str>) -> Result<()> {
+    // Unload `caliptra_fpga_hcd` (if active from an earlier run) before
+    // reprogramming the PL partition so its background MMIO poll never hits an
+    // unconfigured AXI aperture.
+    run_command(
+        target_host,
+        "sudo rmmod caliptra_fpga_hcd 2>/dev/null || true",
+    )?;
     run_command(target_host, "sudo mkdir -p /lib/firmware")?;
     run_command(target_host, "sudo mv caliptra-bitstream.pdi /lib/firmware")?;
     run_command(
@@ -518,6 +529,10 @@ mod tests {
             format!(
                 "CALIPTRA_MCU_FUSES_HJSON={}",
                 revision.fuses_hjson(Path::new("/work-dir")).display()
+            ),
+            format!(
+                "CALIPTRA_MCU_OTP_MMAP_HJSON={}",
+                revision.otp_mmap(Path::new("/work-dir")).display()
             ),
         ] {
             assert!(args.windows(2).any(|pair| {

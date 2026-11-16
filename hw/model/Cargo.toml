@@ -11,6 +11,9 @@ coverage = ["dep:caliptra-mcu-coverage"]
 fpga_realtime = [
     "dep:uio",
     "dep:caliptra-mcu-config-fpga",
+    "dep:caliptra-mcu-usb-recovery",
+    "caliptra-mcu-usb-recovery/libusb",
+    "dep:rusb",
     "caliptra-hw-model/fpga_subsystem",
 ]
 itrng = []
@@ -48,6 +51,10 @@ caliptra-mcu-rom-common.workspace = true
 caliptra-mcu-testing-common.workspace = true
 caliptra-mcu-otp-lifecycle = { workspace = true, features = ["sha3", "std"] }
 caliptra-mcu-ocp.workspace = true
+caliptra-mcu-usb-recovery = { workspace = true, optional = true }
+# Vendor libusb C sources when building `fpga_realtime` so aarch64 cross-builds
+# inside `caliptra-builder` require no target-arch system libusb-dev package.
+rusb = { workspace = true, optional = true, features = ["vendored"] }
 caliptra-mcu-network-config.workspace = true
 p384.workspace = true
 caliptra-mcu-poll-common.workspace = true

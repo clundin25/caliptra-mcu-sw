@@ -217,6 +217,10 @@ The VCK-190 board does not populate a physical ULPI USB transceiver on its FMC/P
    - **USB CSRs & Dual-Accessed Block RAM (`M14_AXI` & `M15_AXI`):** Maps `S_AXI_USB_COMBO` at `0xA420_0000` (with hardware OCP Recovery registers strapped at `0xA420_0800` via `cptra_ss_strap_usb_recovery_ifc_base_addr_i`) and a parameterized byte-lane synchronous Block RAM (`usb_bram_64_512`, `64 KiB` at `0xA430_0000` for `dev0_mem` plus internal `4 KiB` for `dev1_mem`) across `M_AXI_ARM`, `M_AXI_MCU_*`, `M_AXI_CALIPTRA`, and `axi_cdma_0`.
    - **Hardware OCP Recovery Sideband Loopback:** Connects `cptra_ss_usb_recovery_payload_available_o` and `cptra_ss_usb_recovery_image_activated_o` back into `caliptra_ss_top` so Caliptra Core's AXI DMA engine drains firmware images directly from the USB OCP FIFO into ICCM/DCCM and MCU SRAM.
 
+3. **Linux Kernel `usbcore` Host Stack & `ModelFpgaRealtime` Integration**
+   - **`caliptra_fpga_hcd.ko` (`caliptra-sw/hw/fpga/caliptra_fpga_hcd`):** Standard Linux `struct hc_driver` built and packaged into `/home/runner/caliptra_fpga_hcd.ko` by the `caliptra-sw` FPGA SD-image pipeline. Registers `caliptra_fpga_ulpi_host` (`0xA401_4000`) as a single-port USB 2.0 High-Speed root hub under Linux `usbcore`, so unmodified OS tools (`lsusb`, `libusb`, `usbmon`) and `caliptra-mcu-usb-recovery` enumerate and stream firmware over USB identically to physical silicon.
+   - **`ModelFpgaRealtime` (`hw/model/src/fpga_usb.rs`):** Manages `caliptra_fpga_hcd.ko` safely around `Control::AxiReset`, `warm_reset`, and `Drop` (preventing background root-hub MMIO polling from colliding with hardware AXI resets), polls `/sys/bus/usb/devices` until Linux `usbcore` configures the device (`wait_for_usb_enumeration`), and drives end-to-end OCP USB Recovery v1.1 via `caliptra-mcu-usb-recovery`'s `LibusbTransport` (`open_usb_recovery_transport` / `boot_usb_recovery`).
+
 #### `caliptra_fpga_ulpi_host` Register Map (`0xA401_4000`) ####
 
 | Offset | Name | Access | Description |

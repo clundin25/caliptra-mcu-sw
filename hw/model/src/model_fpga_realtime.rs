@@ -434,6 +434,11 @@ impl McuHwModel for ModelFpgaRealtime {
     {
         println!("ModelFpgaRealtime::new_unbooted");
 
+        // Ensure `caliptra_fpga_hcd` is unloaded before `ModelFpgaSubsystem::new_unbooted`
+        // triggers `Control::AxiReset`, preventing background USB root-hub MMIO polling
+        // from colliding with an active hardware AXI reset.
+        crate::fpga_usb::unload_hcd_if_loaded()?;
+
         // Install per-instance emulator state on this thread BEFORE any
         // worker thread is spawned below (start_i3c_socket etc. spawn via
         // spawn_with_emulator_state and inherit from this thread). The
@@ -878,6 +883,7 @@ impl McuHwModel for ModelFpgaRealtime {
     }
 
     fn warm_reset(&mut self) {
+        let _ = crate::fpga_usb::unload_hcd_if_loaded();
         self.base.warm_reset()
     }
 
@@ -989,6 +995,7 @@ impl SocManager for &mut ModelFpgaRealtime {
 
 impl Drop for ModelFpgaRealtime {
     fn drop(&mut self) {
+        let _ = crate::fpga_usb::unload_hcd_if_loaded();
         self.close_openocd();
 
         // ensure that we put the I3C target into a state where we will reset it properly

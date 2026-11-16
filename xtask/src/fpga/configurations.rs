@@ -199,6 +199,7 @@ impl<'a> ActionHandler<'a> for Subsystem {
             args.bitstream.as_deref(),
             &subsystem_bitstream_manifest_path(&PROJECT_ROOT)?,
         )?;
+        sync_fpga_hcd_module(target_host)?;
         Ok(())
     }
 
@@ -524,6 +525,37 @@ fn subsystem_bitstream_manifest_path(root: &std::path::Path) -> Result<std::path
     Ok(root
         .join(caliptra_mcu_builder::hardware_revision()?.fpga_path())
         .join("bitstream_manifests/subsystem.toml"))
+}
+
+/// Optionally sync an out-of-tree `caliptra_fpga_hcd.ko` override to the FPGA.
+///
+/// Standard CI and dev SD-card images built from `caliptra-sw` already install
+/// `/home/runner/caliptra_fpga_hcd.ko`. Setting `CPTRA_FPGA_HCD_KO` (or having a
+/// locally compiled `.ko` in `caliptra-sw/hw/fpga/caliptra_fpga_hcd/`) copies it
+/// to the target home directory for custom/NixOS developer setups.
+fn sync_fpga_hcd_module(target_host: Option<&str>) -> Result<()> {
+    let ko = match std::env::var("CPTRA_FPGA_HCD_KO") {
+        Ok(p) => std::path::PathBuf::from(p),
+        Err(_) => {
+            caliptra_sw_workspace_root().join("hw/fpga/caliptra_fpga_hcd/caliptra_fpga_hcd.ko")
+        }
+    };
+    if !ko.is_file() {
+        return Ok(());
+    }
+    println!("Syncing Linux USB HCD module {}", ko.display());
+    if let Some(target_host) = target_host {
+        rsync_file(
+            target_host,
+            &ko.display().to_string(),
+            "caliptra_fpga_hcd.ko",
+            false,
+        )
+        .context("failed to copy caliptra_fpga_hcd.ko to fpga")?;
+    } else {
+        std::fs::copy(&ko, "caliptra_fpga_hcd.ko").context("copy caliptra_fpga_hcd.ko")?;
+    }
+    Ok(())
 }
 
 fn bitstream_manifest_path(root: &std::path::Path, toml_name: &str) -> std::path::PathBuf {
