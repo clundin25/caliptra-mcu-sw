@@ -7,5 +7,7 @@ pub(crate) mod i3c_target_test;
     feature = "test-mctp-capsule-loopback-warm-reset"
 ))]
 pub(crate) mod mctp_test;
+#[cfg(feature = "test-ocp-lock-sram-ee")]
+pub(crate) mod ocp_lock_sram_ee_test;
 #[cfg(feature = "test-get-alarm-expired")]
 pub(crate) mod timer_alarm_test;

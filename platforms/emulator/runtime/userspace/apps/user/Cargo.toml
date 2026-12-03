@@ -236,6 +236,8 @@ test-mcu-mbox-cmds = [
 ]
 test-mcu-mbox-fips-self-test = ["mcu-mbox-test-handlers"]
 test-ocp-lock = ["ocp-lock"]
+# Kernel-only FPGA PoC; the user app does not participate.
+test-ocp-lock-sram-ee = []
 test-handoff = ["mcu-caliptra-api/ocp-lock"]
 test-pldm-discovery = []
 test-pldm-fw-update = []

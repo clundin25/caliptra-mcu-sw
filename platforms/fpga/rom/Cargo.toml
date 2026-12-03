@@ -49,5 +49,8 @@ test-fw-manifest-dot-hitless = [
 test-svn-manifest = ["caliptra-mcu-rom-common/svn-manifest"]
 test-pldm-streaming-boot = []
 test-ocp-lock = []
+# PoC: point SS_KEY_RELEASE_BASE_ADDR at the MCI MCU mailbox 1 SRAM so the MCU
+# runtime (feature of the same name) can act as a mock encryption engine.
+test-ocp-lock-sram-ee = ["ocp-lock"]
 test-streaming-boot-flash-write-back = []
 test-usb-ocp-recovery = ["hw-2-1"]

@@ -785,6 +785,8 @@ dependencies = [
  "caliptra-emu-types",
  "caliptra-hw-model-types",
  "caliptra-registers",
+ "caliptra-registers-latest",
+ "caliptra-registers-rev-2-1",
  "const-random",
  "fips204",
  "lazy_static",
@@ -2367,6 +2369,7 @@ name = "caliptra-mcu-runtime-fpga"
 version = "0.1.0"
 dependencies = [
  "arrayvec",
+ "caliptra-api",
  "caliptra-mcu-capsules-emulator",
  "caliptra-mcu-capsules-runtime",
  "caliptra-mcu-components",
@@ -2392,6 +2395,7 @@ dependencies = [
  "riscv-csr",
  "rv32i",
  "tock-registers",
+ "zerocopy",
 ]
 
 [[package]]
@@ -2702,6 +2706,7 @@ dependencies = [
  "caliptra-mcu-testing-common",
  "caliptra-mcu-xtask",
  "caliptra-registers",
+ "caliptra-test",
  "caliptra-ureg",
  "caliptra-util-host-mctp-vdm-test-config",
  "chrono",
@@ -2850,6 +2855,9 @@ dependencies = [
 [[package]]
 name = "caliptra-ocp-eat"
 version = "0.1.0"
+dependencies = [
+ "arrayvec",
+]
 
 [[package]]
 name = "caliptra-okref"
@@ -2860,10 +2868,19 @@ name = "caliptra-registers"
 version = "0.1.0"
 dependencies = [
  "caliptra-registers-latest",
+ "caliptra-registers-rev-2-1",
+ "caliptra-ureg",
 ]
 
 [[package]]
 name = "caliptra-registers-latest"
+version = "0.1.0"
+dependencies = [
+ "caliptra-ureg",
+]
+
+[[package]]
+name = "caliptra-registers-rev-2-1"
 version = "0.1.0"
 dependencies = [
  "caliptra-ureg",

@@ -86,6 +86,7 @@ pub const FPGA_RUNTIME_TEST_FEATURES: &[&str] = &[
     "test-log-flash-usermode",
     "test-get-alarm-expired",
     "test-ocp-lock",
+    "test-ocp-lock-sram-ee",
     "test-mctp-capsule-loopback-warm-reset",
 ];
 

@@ -518,6 +518,16 @@ impl McuHwModel for ModelFpgaRealtime {
         let mut base = ModelFpgaSubsystem::new_unbooted(cptra_init)
             .map_err(|e| anyhow::anyhow!("Failed to initialized base model: {e}"))?;
 
+        // Straps are latched by MCI when the subsystem leaves reset, so any
+        // override (and the OTP overlay below) is applied inside one reset
+        // window.
+        base.set_subsystem_reset(true);
+        std::thread::sleep(Duration::from_micros(1));
+        if let Some(dma_user) = params.caliptra_dma_axi_user {
+            base.wrapper.regs().dma_axi_user.set(dma_user);
+            base.wrapper.regs().sram_config_user.set(dma_user);
+        }
+
         // Overlay test-provided OTP fuse contents (e.g. DOT/recovery fuses) on
         // top of the standard fuses the base model already provisioned. The
         // base `new_unbooted` powers the subsystem up at the end, latching the
@@ -531,8 +541,6 @@ impl McuHwModel for ModelFpgaRealtime {
         // heap Vec + `copy_from_slice` so LLVM emits a memcpy: byte-by-byte
         // writes to the FPGA block RAM fault with SIGBUS.
         if let Some(otp_memory) = params.otp_memory {
-            base.set_subsystem_reset(true);
-            std::thread::sleep(Duration::from_micros(1));
             let mut otp_data = base.otp_slice().to_vec();
             if otp_memory.len() > otp_data.len() {
                 bail!(
@@ -541,20 +549,19 @@ impl McuHwModel for ModelFpgaRealtime {
                     otp_data.len()
                 );
             }
-            // Zero the overlay region first, then copy test data on top.
-            // The FPGA OTP backing RAM is NOT zero-initialized (it may
-            // contain a counting pattern or other residual data).  A plain
-            // OR would merge test bits with that residual data, producing
-            // wrong fuse values.
-            for dst in otp_data[..otp_memory.len()].iter_mut() {
-                *dst = 0;
-            }
+            // OR the test data on top of the base image. The base model has
+            // already zeroed the whole OTP backing RAM and provisioned the
+            // standard fuses (vendor PK hash, PQC key type, lifecycle, ...)
+            // at this point, so there is no residual data to clear and
+            // zeroing the prefix would wipe those standard fuses (e.g. the
+            // vendor PK hash at 0x430), making Caliptra ROM fail image
+            // verification with IMAGE_VERIFIER_ERR_VENDOR_PUB_KEY_DIGEST_INVALID.
             for (dst, src) in otp_data.iter_mut().zip(otp_memory.iter()) {
                 *dst |= *src;
             }
             base.otp_slice().copy_from_slice(&otp_data);
-            base.set_subsystem_reset(false);
         }
+        base.set_subsystem_reset(false);
 
         // In Manufacturing lifecycle, enable IDevID CSR generation by writing
         // the GENERATE_IDEVID_CSR flag to cptra_dbg_manuf_service_reg.

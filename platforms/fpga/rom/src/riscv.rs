@@ -399,7 +399,15 @@ pub extern "C" fn rom_entry() -> ! {
     #[cfg(feature = "ocp-lock")]
     let ocp_lock_config = caliptra_mcu_romtime::ocp_lock::RomConfig {
         platform: Some(&mut ocp_platform),
-        key_release_addr: 0xA401_0200,
+        // Default: the FPGA wrapper's OCP LOCK key release register block.
+        // PoC: release into the MCI MCU mailbox 1 SRAM, where the MCU runtime
+        // (holding the mailbox lock, with Caliptra's DMA user as the mailbox
+        // target) emulates the encryption engine.
+        key_release_addr: if cfg!(feature = "test-ocp-lock-sram-ee") {
+            MCU_MEMORY_MAP.mci_offset as u64 + 0x0080_0000
+        } else {
+            0xA401_0200
+        },
         ..Default::default()
     };
 

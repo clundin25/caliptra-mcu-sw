@@ -1211,6 +1211,11 @@ pub unsafe fn main() {
         caliptra_mcu_romtime::println!("Executing test-get-alarm-expired");
         exit = crate::tests::timer_alarm_test::run_test_get_alarm_expired();
     }
+    #[cfg(feature = "test-ocp-lock-sram-ee")]
+    {
+        caliptra_mcu_romtime::println!("Executing test-ocp-lock-sram-ee");
+        exit = crate::tests::ocp_lock_sram_ee_test::run_test_ocp_lock_sram_ee();
+    }
     #[cfg(feature = "test-i3c-simple")]
     {
         caliptra_mcu_romtime::println!("Executing test-i3c-simple");

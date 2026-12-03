@@ -261,6 +261,12 @@ pub struct InitParams<'a> {
     /// Override the default AXI user that the model uses to access the Caliptra SoC interface.
     pub caliptra_soc_axi_user: Option<u32>,
 
+    /// FPGA only: give Caliptra's AXI manager (DMA) its own AXI user instead
+    /// of sharing the MCU LSU / host user. MCI's `strap_mcu_sram_config_axi_user`
+    /// is kept equal to it so Caliptra can still load MCU firmware. Lets tests
+    /// exercise MCI's per-user filtering between Caliptra and the MCU.
+    pub caliptra_dma_axi_user: Option<u32>,
+
     /// When true, drive the MCI generic input wire strap that forces the ROM
     /// to use the `CPTRA_SS_OWNER_PK_HASH` fuse as the owner, bypassing DOT.
     pub force_fuse_owner_pk_hash: bool,
@@ -358,6 +364,7 @@ impl Default for InitParams<'_> {
             network_boot: false,
             fips_zeroization: false,
             caliptra_soc_axi_user: None,
+            caliptra_dma_axi_user: None,
             force_fuse_owner_pk_hash: false,
             active_i3c1: false,
             vendor_test_partition: None,

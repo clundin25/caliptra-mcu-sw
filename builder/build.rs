@@ -3,6 +3,18 @@
 use std::{path::Path, process::Command};
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=CALIPTRA_SW_REVISION");
+    // Allow the revision to be injected by the caller (the FPGA xtask already
+    // exports it into the cross-compile container). This keeps the build
+    // working when the container's git cannot read the host checkout (e.g.
+    // newer repository extensions such as reftable ref storage).
+    if let Ok(revision) = std::env::var("CALIPTRA_SW_REVISION") {
+        let revision = revision.trim();
+        if !revision.is_empty() {
+            println!("cargo:rustc-env=CALIPTRA_SW_REVISION={revision}");
+            return;
+        }
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/caliptra-sw");
     assert!(
         root.join(".git").exists(),
